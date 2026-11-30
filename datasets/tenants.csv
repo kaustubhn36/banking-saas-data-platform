@@ -1,0 +1,4 @@
+tenant_id,tenant_name,home_city,plan,onboarded_date,status
+T001,Northwind Bank,Pune,ENTERPRISE,2021-04-01,ACTIVE
+T002,Contoso Bank,Bengaluru,STANDARD,2022-09-15,ACTIVE
+T003,Fabrikam Bank,Hyderabad,STANDARD,2024-01-10,ACTIVE

@@ -1,0 +1,20 @@
+tenant_id,branch_id,branch_name,city,state,ifsc_code,opened_date,manager_name,updated_at
+T001,BR001,Pune Branch,Pune,Maharashtra,FAKE0010001,2010-09-02,Ananya Iyer,2025-09-08 18:00:00
+T001,BR002,Mumbai Branch,Mumbai,Maharashtra,FAKE0010002,2021-06-24,Riya Pillai,2025-03-13 18:00:00
+T001,BR003,Nashik Branch,Nashik,Maharashtra,FAKE0010003,2020-04-14,Nikhil Das,2025-03-06 18:00:00
+T001,BR004,Nagpur Branch,Nagpur,Maharashtra,FAKE0010004,2017-11-22,Krishna Sharma,2025-11-20 18:00:00
+T001,BR005,Aurangabad Branch,Aurangabad,Maharashtra,FAKE0010005,2010-06-26,Rohan Iyer,2025-05-15 18:00:00
+T001,BR006,Kolhapur Branch,Kolhapur,Maharashtra,FAKE0010006,2008-04-04,Nikhil Das,2025-07-24 18:00:00
+T002,BR001,Bengaluru Branch,Bengaluru,Karnataka,FAKE0020001,2015-01-16,Vihaan Sharma,2025-12-07 18:00:00
+T002,BR002,Mysuru Branch,Mysuru,Karnataka,FAKE0020002,2016-08-14,Aditya Joshi,2025-11-03 18:00:00
+T002,BR003,Mangaluru Branch,Mangaluru,Karnataka,FAKE0020003,2017-03-08,Krishna Gupta,2025-07-07 18:00:00
+T002,BR004,Chennai Branch,Chennai,Tamil Nadu,FAKE0020004,2009-07-02,,2025-04-19 18:00:00
+T002,BR005,Coimbatore Branch,Coimbatore,Tamil Nadu,FAKE0020005,2009-01-07,Riya Kulkarni,2025-03-06 18:00:00
+T002,BR006,Hubballi Branch,Hubballi,Karnataka,FAKE0020006,2020-07-12,Rahul Verma,2025-06-30 18:00:00
+T003,BR001,Hyderabad Branch,Hyderabad,Telangana,FAKE0030001,2014-01-26,Meera Pillai,2025-11-23 18:00:00
+T003,BR002,Warangal Branch,Warangal,Telangana,FAKE0030002,2015-08-31,Krishna Rao,2025-06-17 18:00:00
+T003,BR003,Vijayawada Branch,Vijayawada,Andhra Pradesh,FAKE0030003,2013-07-10,Varun Mehta,2025-11-29 18:00:00
+T003,BR004,Visakhapatnam Branch,Visakhapatnam,Andhra Pradesh,FAKE0030004,2010-06-11,Myra Mehta,2025-08-10 18:00:00
+T003,BR005,Guntur Branch,Guntur,Andhra Pradesh,FAKE0030005,2009-07-07,Krishna Reddy,2025-10-26 18:00:00
+T003,BR006,Nizamabad Branch,Nizamabad,Telangana,FAKE0030006,2013-01-04,Kavya Sharma,2025-09-19 18:00:00
+T001,BR003,Nashik Branch,Nashik,Maharashtra,FAKE0010003,2020-04-14,Nikhil Das,2025-03-06 18:00:00
