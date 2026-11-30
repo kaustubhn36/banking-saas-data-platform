@@ -1,0 +1,51 @@
+flowchart LR
+    subgraph S1["1 · Sources (3 tenant banks)"]
+        direction TB
+        PG[("PostgreSQL<br/>core banking")]
+        ASQL[("Azure SQL<br/>cards · CDC")]
+        FILES["Ledger CSV files"]
+        API["Payment events<br/>HTTP JSON"]
+    end
+
+    subgraph S2["2 · Ingest"]
+        direction TB
+        FUNC["Azure Functions"]
+        COSMOS[("Cosmos DB<br/>change feed")]
+        PIPE["Synapse pipelines<br/>incremental · CDC"]
+    end
+
+    subgraph S3["3 · ADLS Gen2 lake (Delta)"]
+        direction TB
+        BR["Bronze<br/>raw"]
+        SV["Silver<br/>clean · per tenant"]
+        GD["Gold<br/>star schema"]
+        RJ["Rejected"]
+    end
+
+    subgraph S4["4 · Serve"]
+        direction TB
+        SQLS["Serverless SQL<br/>views"]
+        FAB["Microsoft Fabric<br/>OneLake shortcut"]
+        RAG["RAG chatbot<br/>Azure OpenAI"]
+    end
+
+    PG --> PIPE
+    ASQL --> PIPE
+    FILES --> PIPE
+    API --> FUNC --> COSMOS --> PIPE
+    PIPE --> BR
+    BR -- "Spark notebooks" --> SV
+    BR -- "failed DQ" --> RJ
+    SV -- "Spark notebooks" --> GD
+    GD --> SQLS
+    GD --> FAB
+    GD --> RAG
+
+    subgraph X["Across everything"]
+        direction LR
+        SEC["Managed Identity · RBAC · Key Vault"]
+        OPS["Monitoring · alerts · tuning"]
+        CICD["Git · GitHub Actions CI/CD"]
+        AIE["AI-assisted engineering"]
+    end
+    S4 ~~~ X
