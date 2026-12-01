@@ -56,10 +56,10 @@ Golden rule 2 from Module 1: **budget alert first**.
 ![Create budget](images/module-02/02-budget-create.png)
 
 1. Search **Cost Management** → open it → left menu **Budgets** → **+ Add**.
-2. **Scope** (🔴 1): your subscription. (Click *Change scope* if it shows something else.)
+2. **Scope** (🔴 1): your **subscription**. The portal often opens Budgets at your **billing account** instead (the page title then says *Billing account*). Click **Scope** / *Change scope* and pick the **subscription** before clicking **+ Add**, otherwise the verify script in Step 7 can't see the budget.
 3. **Name** (🔴 2): `budget-fintrust-monthly`
 4. **Reset period:** Monthly. Keep the creation date; set the expiration about two years ahead.
-5. **Amount** (🔴 3): a monthly amount you'd be unhappy to exceed, for example `2000` (in your billing currency).
+5. **Amount** (🔴 3): a monthly amount you'd be unhappy to exceed, **in your billing currency**. Check the currency the portal shows: `2000` means ₹2,000 on an INR account but **$2,000** on a USD account. On a USD account use something like `25`.
 6. Click **Next** (🔴 4).
 
 ![Budget alerts](images/module-02/03-budget-alerts.png)
