@@ -50,8 +50,8 @@ Built to cover the skill set of a typical **Azure Data Engineer (5–8 years) ro
 | # | Module | Status |
 |---|---|---|
 | 1 | [Project overview, architecture, skills map, tools](docs/01-project-overview.md) | ✅ Available |
-| 2 | Azure foundations and security: resource group, budget, RBAC, Managed Identity, Key Vault | ⬜ Next |
-| 3 | ADLS Gen2 data lake and file formats (CSV, JSON, Parquet, Delta) | ⬜ |
+| 2 | [Azure foundations and security: resource group, budget, RBAC, Managed Identity, Key Vault](docs/02-azure-foundations-security.md) · [Lab](docs/02-lab-azure-foundations-security.md) | ✅ Available |
+| 3 | ADLS Gen2 data lake and file formats (CSV, JSON, Parquet, Delta) | ⬜ Next |
 | 4 | PostgreSQL: multi-tenant core-banking database (keys, RLS, indexes) | ⬜ |
 | 5 | Azure SQL with CDC, and Cosmos DB (NoSQL modelling) | ⬜ |
 | 6 | Azure Synapse workspace: Spark pool, serverless SQL, linked services, Git | ⬜ |
@@ -75,8 +75,10 @@ banking-saas-data-platform/
 ├── README.md
 ├── LICENSE
 ├── .gitignore
+├── ai-log.md                         Prompt log: how AI was used, checked and corrected
 ├── .github/workflows/
-│   └── generate-datasets.yml         CI: regenerates the datasets with GitHub Actions
+│   ├── generate-datasets.yml         CI: regenerates the datasets with GitHub Actions
+│   └── render-lab-pictures.yml       CI: renders the lab pictures from tools/lab-pictures
 ├── architecture/
 │   └── architecture.mmd              Architecture diagram source (Mermaid)
 ├── datasets/                         Fictional multi-tenant data with planted quality problems
@@ -88,9 +90,20 @@ banking-saas-data-platform/
 │   └── events/                       Payment events (JSON Lines) for the Azure Function
 ├── docs/
 │   ├── 01-project-overview.md        Module 1
-│   └── images/
-└── scripts/
-    └── generate_datasets.py          Reproducible data generator (seeded)
+│   ├── 02-azure-foundations-security.md       Module 2 theory
+│   ├── 02-lab-azure-foundations-security.md   Module 2 step-by-step lab
+│   └── images/                       Diagrams and lab pictures, one folder per module
+├── scripts/
+│   ├── generate_datasets.py          Reproducible data generator (seeded)
+│   ├── azure/
+│   │   ├── config.sh                 Every Azure resource name, in one place (no secrets)
+│   │   ├── 01_foundation.sh          RG, providers, managed identity, Key Vault, roles, secrets
+│   │   └── 02_verify_foundation.sh   Read-only PASS/FAIL checks
+│   └── python/
+│       ├── check_key_vault.py        Reads a secret with DefaultAzureCredential (never prints it)
+│       └── requirements.txt
+└── tools/
+    └── lab-pictures/                 Source of the lab pictures (rendered by CI)
 ```
 
 Folders for SQL scripts, Synapse artifacts, notebooks, functions and CI/CD workflows are added as each module is completed.
