@@ -232,6 +232,19 @@ This script only **reads**. It never prints a secret value, so its output is saf
 
 ⚠️ **If it fails:** each FAIL line says what's missing. Fix it (usually by waiting a few minutes, or re-running Step 5), then run this script again.
 
+⚠️ **`No such file or directory`?** Cloud Shell without storage is **ephemeral**: when it restarts or times out (about 20 minutes idle), the cloned project is gone and you're back in your home folder (`~`). Nothing in Azure is lost. Just get the project again, then re-run the check:
+
+```bash
+cd ~
+git clone https://github.com/kaustubhn36/banking-saas-data-platform.git 2>/dev/null || true
+cd ~/banking-saas-data-platform && git pull
+bash scripts/azure/02_verify_foundation.sh
+```
+
+The prompt should end in `banking-saas-data-platform`, not `~`, before you run any `scripts/...` command.
+
+⚠️ **Yellow message "not registered to Microsoft.CloudShell Namespace"?** It's a warning, not an error. Fix it once with `az provider register --namespace Microsoft.CloudShell` (registration finishes in the background).
+
 ### Mini-experiment: read a secret without seeing it
 
 ```bash
