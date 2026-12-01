@@ -1,0 +1,3 @@
+# Python packages used by scripts/python/
+azure-identity>=1.17
+azure-keyvault-secrets>=4.8
