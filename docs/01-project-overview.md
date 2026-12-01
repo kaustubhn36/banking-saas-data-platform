@@ -244,6 +244,8 @@ The AI's answer would pass a quick look and still leak data between banks. Spott
 | Cosmos DB account | `cosmos-<project>-<env>-<initials>` | `cosmos-fintrust-dev-kn` |
 | Function app | `func-<project>-<env>-<initials>` | `func-fintrust-dev-kn` |
 | Key Vault | `kv-<project>-<env>-<initials>` | `kv-fintrust-dev-kn` |
+| Managed identity (user-assigned) | `id-<project>-<env>-<purpose>` | `id-fintrust-dev-pipelines` |
+| Budget | `budget-<project>-<period>` | `budget-fintrust-monthly` |
 
 Several names must be **globally unique**. If one is taken, add digits and use the new name everywhere.
 
