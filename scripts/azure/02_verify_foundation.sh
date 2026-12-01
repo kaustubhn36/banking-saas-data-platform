@@ -39,7 +39,7 @@ if [ "$budgets" = "?" ]; then
 elif [ "$budgets" -gt 0 ]; then
   ok "$budgets budget(s) found on the subscription"
 else
-  bad "no budget found: create $BUDGET in the portal (lab step 2)"
+  note "no budget at SUBSCRIPTION scope. If you made $BUDGET at billing-account scope, recreate it with Scope = your subscription (lab step 2)"
 fi
 
 # 3. Providers -----------------------------------------------------------------
