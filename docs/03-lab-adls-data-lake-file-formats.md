@@ -145,8 +145,10 @@ Storage account → **Access control (IAM)** → **Role assignments** tab.
 ### 6.2 Read on T001 and everything inside (Cloud Shell)
 
 ```bash
+cd ~/banking-saas-data-platform          # must be in the project folder (see Step 1 if it's missing)
 source scripts/azure/config.sh
 READER=$(az identity show -g "$RG" -n "$UAMI_T001_READER" --query principalId -o tsv)
+echo "reader=$READER  storage=$STORAGE"  # both must be filled in before you continue
 az storage fs access update-recursive --file-system landing --path "ledger/tenant_id=T001" \
   --acl "user:$READER:r-x,default:user:$READER:r-x" --account-name "$STORAGE" --auth-mode login
 ```
@@ -156,6 +158,8 @@ az storage fs access update-recursive --file-system landing --path "ledger/tenan
 - `user:...:r-x` is the **access** ACL: read now.
 - `default:user:...:r-x` is the **default** ACL: copied to new folders and files created later, so next month's file is readable too.
 - `update-recursive` applies it to `tenant_id=T001` and every folder and file below it.
+
+⚠️ **If it fails** with `scripts/azure/config.sh: No such file or directory`, then `InvalidApiVersionParameter` and "Please provide storage account name": you're in your home folder (`~`), so `config.sh` didn't load and every name was empty. Run Step 1 again, then these lines.
 
 ✅ **Check:** `"directoriesSuccessful": 5`, `"filesSuccessful": 3`, `"failureCount": 0` (🔴 2).
 
