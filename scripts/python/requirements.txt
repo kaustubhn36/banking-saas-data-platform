@@ -1,3 +1,7 @@
 # Python packages used by scripts/python/
 azure-identity>=1.17
 azure-keyvault-secrets>=4.8
+# Module 3: file formats demo
+pandas>=2.2
+pyarrow>=16
+deltalake>=1.0
