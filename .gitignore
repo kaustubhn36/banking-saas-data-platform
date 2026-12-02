@@ -9,6 +9,9 @@ secrets/
 # Azure Functions local settings (may hold connection strings)
 local.settings.json
 
+# Local output of scripts/python/file_formats_demo.py
+local_lake/
+
 # Python
 __pycache__/
 *.pyc

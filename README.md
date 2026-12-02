@@ -51,8 +51,8 @@ Built to cover the skill set of a typical **Azure Data Engineer (5–8 years) ro
 |---|---|---|
 | 1 | [Project overview, architecture, skills map, tools](docs/01-project-overview.md) | ✅ Available |
 | 2 | [Azure foundations and security: resource group, budget, RBAC, Managed Identity, Key Vault](docs/02-azure-foundations-security.md) · [Lab](docs/02-lab-azure-foundations-security.md) | ✅ Available |
-| 3 | ADLS Gen2 data lake and file formats (CSV, JSON, Parquet, Delta) | ⬜ Next |
-| 4 | PostgreSQL: multi-tenant core-banking database (keys, RLS, indexes) | ⬜ |
+| 3 | [ADLS Gen2 data lake and file formats (CSV, JSON, Parquet, Delta)](docs/03-adls-data-lake-file-formats.md) · [Lab](docs/03-lab-adls-data-lake-file-formats.md) | ✅ Available |
+| 4 | PostgreSQL: multi-tenant core-banking database (keys, RLS, indexes) | ⬜ Next |
 | 5 | Azure SQL with CDC, and Cosmos DB (NoSQL modelling) | ⬜ |
 | 6 | Azure Synapse workspace: Spark pool, serverless SQL, linked services, Git | ⬜ |
 | 7 | Synapse pipelines: activities, parameters, metadata-driven ingestion | ⬜ |
@@ -92,15 +92,21 @@ banking-saas-data-platform/
 │   ├── 01-project-overview.md        Module 1
 │   ├── 02-azure-foundations-security.md       Module 2 theory
 │   ├── 02-lab-azure-foundations-security.md   Module 2 step-by-step lab
+│   ├── 03-adls-data-lake-file-formats.md      Module 3 theory
+│   ├── 03-lab-adls-data-lake-file-formats.md  Module 3 step-by-step lab
 │   └── images/                       Diagrams and lab pictures, one folder per module
 ├── scripts/
 │   ├── generate_datasets.py          Reproducible data generator (seeded)
 │   ├── azure/
 │   │   ├── config.sh                 Every Azure resource name, in one place (no secrets)
 │   │   ├── 01_foundation.sh          RG, providers, managed identity, Key Vault, roles, secrets
-│   │   └── 02_verify_foundation.sh   Read-only PASS/FAIL checks
+│   │   ├── 02_verify_foundation.sh   Read-only PASS/FAIL checks
+│   │   ├── 03_storage_lake.sh        ADLS Gen2 account, layer containers, roles, uploads
+│   │   ├── 04_verify_storage.sh      Read-only checks, including tenant ACLs
+│   │   └── lifecycle-policy.json     Cool/delete rules for landing and rejected
 │   └── python/
 │       ├── check_key_vault.py        Reads a secret with DefaultAzureCredential (never prints it)
+│       ├── file_formats_demo.py      CSV vs JSON vs Parquet vs Delta, on your laptop
 │       └── requirements.txt
 └── tools/
     └── lab-pictures/                 Source of the lab pictures (rendered by CI)
