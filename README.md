@@ -52,8 +52,8 @@ Built to cover the skill set of a typical **Azure Data Engineer (5–8 years) ro
 | 1 | [Project overview, architecture, skills map, tools](docs/01-project-overview.md) | ✅ Available |
 | 2 | [Azure foundations and security: resource group, budget, RBAC, Managed Identity, Key Vault](docs/02-azure-foundations-security.md) · [Lab](docs/02-lab-azure-foundations-security.md) | ✅ Available |
 | 3 | [ADLS Gen2 data lake and file formats (CSV, JSON, Parquet, Delta)](docs/03-adls-data-lake-file-formats.md) · [Lab](docs/03-lab-adls-data-lake-file-formats.md) | ✅ Available |
-| 4 | PostgreSQL: multi-tenant core-banking database (keys, RLS, indexes) | ⬜ Next |
-| 5 | Azure SQL with CDC, and Cosmos DB (NoSQL modelling) | ⬜ |
+| 4 | [PostgreSQL: multi-tenant core-banking database (keys, RLS, indexes)](docs/04-postgresql-multitenant-core-banking.md) · [Lab](docs/04-lab-postgresql-multitenant-core-banking.md) | ✅ Available |
+| 5 | Azure SQL with CDC, and Cosmos DB (NoSQL modelling) | ⬜ Next |
 | 6 | Azure Synapse workspace: Spark pool, serverless SQL, linked services, Git | ⬜ |
 | 7 | Synapse pipelines: activities, parameters, metadata-driven ingestion | ⬜ |
 | 8 | Incremental loading and CDC: watermarks, change tables, idempotency | ⬜ |
@@ -94,7 +94,11 @@ banking-saas-data-platform/
 │   ├── 02-lab-azure-foundations-security.md   Module 2 step-by-step lab
 │   ├── 03-adls-data-lake-file-formats.md      Module 3 theory
 │   ├── 03-lab-adls-data-lake-file-formats.md  Module 3 step-by-step lab
+│   ├── 04-postgresql-multitenant-core-banking.md      Module 4 theory
+│   ├── 04-lab-postgresql-multitenant-core-banking.md  Module 4 step-by-step lab
 │   └── images/                       Diagrams and lab pictures, one folder per module
+├── sql/
+│   └── postgres/                     Module 4: schemas, lookup tables, core tables, load, RLS, tests
 ├── scripts/
 │   ├── generate_datasets.py          Reproducible data generator (seeded)
 │   ├── azure/
@@ -103,6 +107,9 @@ banking-saas-data-platform/
 │   │   ├── 02_verify_foundation.sh   Read-only PASS/FAIL checks
 │   │   ├── 03_storage_lake.sh        ADLS Gen2 account, layer containers, roles, uploads
 │   │   ├── 04_verify_storage.sh      Read-only checks, including tenant ACLs
+│   │   ├── 05_postgres.sh            PostgreSQL server, firewall, schema, CSV load
+│   │   ├── 06_verify_postgres.sh     Read-only checks, including row-level security
+│   │   ├── pg_power.sh               status / start / stop the server (saves money)
 │   │   └── lifecycle-policy.json     Cool/delete rules for landing and rejected
 │   └── python/
 │       ├── check_key_vault.py        Reads a secret with DefaultAzureCredential (never prints it)
