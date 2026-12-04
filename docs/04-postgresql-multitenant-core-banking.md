@@ -346,6 +346,7 @@ Rows per tenant:
 |---|---|---|
 | `scripts/azure/...: No such file or directory` | New Cloud Shell session: you're in `~` | `cd ~/banking-saas-data-platform && git pull` (clone first if missing) |
 | `LocationIsOfferRestricted` / "subscription is restricted from provisioning in this region" | Some subscription types can't create PostgreSQL in some regions | Run with another region for the server only: `PG_LOCATION=southindia bash scripts/azure/05_postgres.sh` (and use the same `PG_LOCATION` in later modules, or set it in `config.sh`) |
+| `(SkuNotAvailable) Specified SKU is not supported in this region` | That size isn't offered to your subscription in that region (common on new and free-credit subscriptions) | Check with `az postgres flexible-server list-skus --location <region>`, then run with a region that has B1ms: `PG_LOCATION=southindia bash scripts/azure/05_postgres.sh` |
 | "version 17 is not supported" | Version not offered in the region yet | `PG_VERSION=16 bash scripts/azure/05_postgres.sh`, or set it in `config.sh` |
 | Server name already exists | Names are global | Edit the `PG_SERVER` line in `config.sh` (e.g. `psql-fintrust-dev-kn7`), commit, re-run |
 | `connection to server ... timed out` / `no pg_hba.conf entry` / "not allowed to connect" | Firewall doesn't include your current IP. Cloud Shell gets a new IP each session | Re-run `05_postgres.sh` (it updates the `cloudshell` rule). For your laptop, add your IP in **Networking** |

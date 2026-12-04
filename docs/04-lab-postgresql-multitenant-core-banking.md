@@ -77,6 +77,7 @@ bash scripts/azure/05_postgres.sh
 | Message | What to do |
 |---|---|
 | `LocationIsOfferRestricted` or "restricted from provisioning in this region" | Try another region for the server only: `PG_LOCATION=southindia bash scripts/azure/05_postgres.sh`. If that works, put `PG_LOCATION="${PG_LOCATION:-southindia}"` in `config.sh` on your laptop, commit and push |
+| `(SkuNotAvailable) Specified SKU is not supported in this region` | Your subscription can't use B1ms in that region. List the Burstable sizes you can use: `az postgres flexible-server list-skus --location centralindia --query "[].supportedFlexibleServerEditions[?name=='Burstable'][].supportedServerSkus[].name" -o tsv`. Empty? Try `southindia`, `westindia`, `eastus2`, `westeurope`. Then run with the region that lists `Standard_B1ms`: `PG_LOCATION=southindia bash scripts/azure/05_postgres.sh` (or a size it lists: `PG_SKU=Standard_B2s` costs about twice as much) |
 | "version 17 ... not supported" | `PG_VERSION=16 bash scripts/azure/05_postgres.sh` (and the same edit in `config.sh`) |
 | "Can't read secret pg-admin-password" | Module 2's Key Vault step didn't finish: re-run `01_foundation.sh` |
 | A server with that name already exists (someone else's) | Edit the `PG_SERVER` line in `config.sh`, e.g. `psql-fintrust-dev-kn7` |
