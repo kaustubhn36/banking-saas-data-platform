@@ -50,7 +50,7 @@ else
   az postgres flexible-server create --resource-group "$RG" --name "$PG_SERVER" --location "$PG_LOCATION" \
     --tier Burstable --sku-name "$PG_SKU" --storage-size 32 --version "$PG_VERSION" \
     --admin-user "$PG_ADMIN_USER" --admin-password "$PG_ADMIN_PASSWORD" \
-    --public-access None --high-availability Disabled --backup-retention 7 \
+    --public-access None --backup-retention 7 \
     --tags "${TAGS[@]}" --yes -o none
   echo "created: $PG_SERVER"
 fi
@@ -67,17 +67,17 @@ step "2. Firewall: allow this Cloud Shell session"
 # -----------------------------------------------------------------------------
 MY_IP=$(curl -s https://api.ipify.org)
 [[ $MY_IP =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Could not find this session's public IP."; exit 1; }
-az postgres flexible-server firewall-rule create --resource-group "$RG" --name "$PG_SERVER" \
-  --rule-name cloudshell --start-ip-address "$MY_IP" --end-ip-address "$MY_IP" -o none
+az postgres flexible-server firewall-rule create --resource-group "$RG" --server-name "$PG_SERVER" \
+  --name cloudshell --start-ip-address "$MY_IP" --end-ip-address "$MY_IP" -o none
 echo "rule 'cloudshell' allows this session's IP (it changes with each new Cloud Shell session)"
 
 # -----------------------------------------------------------------------------
 step "3. Database $PG_DB"
 # -----------------------------------------------------------------------------
-if az postgres flexible-server db show --resource-group "$RG" --server-name "$PG_SERVER" --database-name "$PG_DB" -o none 2>/dev/null; then
+if az postgres flexible-server db show --resource-group "$RG" --server-name "$PG_SERVER" --name "$PG_DB" -o none 2>/dev/null; then
   echo "exists : $PG_DB"
 else
-  az postgres flexible-server db create --resource-group "$RG" --server-name "$PG_SERVER" --database-name "$PG_DB" -o none
+  az postgres flexible-server db create --resource-group "$RG" --server-name "$PG_SERVER" --name "$PG_DB" -o none
   echo "created: $PG_DB"
 fi
 

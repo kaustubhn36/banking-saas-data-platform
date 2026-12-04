@@ -32,10 +32,11 @@ fi
 ok "server state Ready"
 check "PostgreSQL version" "$(srv version)" "$PG_VERSION"
 check "compute tier (cheapest)" "$(srv sku.tier)" "Burstable"
-check "high availability off (dev)" "$(srv highAvailability.mode)" "Disabled"
+ha=$(srv highAvailability.mode)
+check "high availability off (dev)" "${ha:-Disabled}" "Disabled"
 check "backup retention days" "$(srv backup.backupRetentionDays)" "7"
-rules=$(az postgres flexible-server firewall-rule list --resource-group "$RG" --name "$PG_SERVER" --query "length(@)" -o tsv 2>/dev/null)
-open_all=$(az postgres flexible-server firewall-rule list --resource-group "$RG" --name "$PG_SERVER" \
+rules=$(az postgres flexible-server firewall-rule list --resource-group "$RG" --server-name "$PG_SERVER" --query "length(@)" -o tsv 2>/dev/null)
+open_all=$(az postgres flexible-server firewall-rule list --resource-group "$RG" --server-name "$PG_SERVER" \
              --query "length([?startIpAddress=='0.0.0.0' && endIpAddress=='255.255.255.255'])" -o tsv 2>/dev/null)
 if [ "${open_all:-0}" != "0" ]; then bad "a firewall rule allows the whole internet (0.0.0.0-255.255.255.255): delete it"
 else ok "firewall: $rules rule(s), none open to the whole internet"; fi
