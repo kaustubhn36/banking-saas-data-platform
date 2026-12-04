@@ -1,17 +1,25 @@
 # Module 4 Lab: PostgreSQL Multi-Tenant Core-Banking Database, Step by Step
 
 > **Who is this for?** Complete beginners. Follow the steps in order, one at a time.
-> **Time:** about 1.5–2 hours · **Cost:** the server costs money **while it runs**. Step 10 stops it: don't skip it.
+> **Time:** about 1–1.5 hours · **Cost:** free. The database runs on **your own computer**.
 > **Theory first?** Multi-tenant keys, lookup tables, the load design and row-level security are explained in [Module 4](04-postgresql-multitenant-core-banking.md). This page is only the hands-on part.
-> **Before you start:** Modules 2 and 3 are done (`02_verify_foundation.sh` and `04_verify_storage.sh` show 0 failed).
+> **Before you start:** Modules 2 and 3 are done, and the project is cloned on your laptop (Module 2, Step 9).
+
+## Why on your laptop? (Azure Free Trial edition)
+
+This project is built to work on an **Azure Free Trial** subscription. Free Trial subscriptions usually **can't create Azure Database for PostgreSQL** (`SkuNotAvailable` in every region), and quota increases aren't available without upgrading.
+
+That turns out to be realistic: the bank's core-banking system runs **on-premises**, in the bank's own data centre, and the cloud data platform has to reach it. Your laptop plays that data centre. In Module 7, **Azure Data Factory** will read this database through a **self-hosted integration runtime**, exactly how companies connect on-premises databases to Azure.
+
+Everything you learn here (tenant-first keys, constraints, rejects, upserts, row-level security, indexes) is the same SQL on any PostgreSQL. If your subscription does allow Azure PostgreSQL (Pay-As-You-Go), the [appendix](#appendix-the-same-database-on-azure-optional) shows that route.
 
 ## How to read the pictures
 
-The pictures are **simplified illustrations** of the Azure portal, Cloud Shell and VS Code, not real screenshots, so your screen may look a little different. The **names of menus, buttons and fields are the same**.
+The pictures are **simplified illustrations**, not real screenshots, so your screen may look a little different. The **commands and outputs are the same**.
 
 | Symbol | Meaning |
 |---|---|
-| 🔴 **1**, **2**, **3** | Red numbered circles: click or fill in that place, in that order |
+| 🔴 **1**, **2**, **3** | Red numbered circles: look at or do that, in that order |
 | ✅ **Check** | What you should see when the step worked |
 | ⚠️ **If it fails** | The most common problem and the fix |
 | 🔒 **Secret** | Never screenshot, paste into chat, or commit this value |
@@ -20,49 +28,78 @@ The pictures are **simplified illustrations** of the Azure portal, Cloud Shell a
 
 ## Progress checklist
 
-- [ ] Step 1: Get the latest project in Cloud Shell
-- [ ] Step 2: Create the server and load the data
-- [ ] Step 3: Look at the server in the portal
-- [ ] Step 4: Check the firewall and the database
-- [ ] Step 5: Connect with psql
-- [ ] Step 6: Read the load results and the rejects
-- [ ] Step 7: Test row-level security
-- [ ] Step 8 (optional): Connect from your laptop
-- [ ] Step 9: Run the verification script
-- [ ] Step 10: Stop the server
-- [ ] Step 11: Verify the AI, then report back
+- [ ] Step 1: Check PostgreSQL on your laptop
+- [ ] Step 2: Get the latest project
+- [ ] Step 3: Build and load the database (one command)
+- [ ] Step 4: Connect with psql and look around
+- [ ] Step 5: Read the load results and the rejects
+- [ ] Step 6: Test row-level security
+- [ ] Step 7: Run the verification again on your own
+- [ ] Step 8 (optional): Browse it in VS Code or DBeaver
+- [ ] Step 9: Verify the AI, then report back
 
 ---
 
-## Step 1: Get the latest project in Cloud Shell
+## Step 1: Check PostgreSQL on your laptop
 
-Open **Cloud Shell** (Bash). As in every module:
+Open **PowerShell** (Windows) or **Terminal** (macOS/Linux) and run:
 
-```bash
-cd ~
-git clone https://github.com/kaustubhn36/banking-saas-data-platform.git 2>/dev/null || true
-cd ~/banking-saas-data-platform && git pull
+```powershell
+psql --version
 ```
 
-✅ **Check:** the prompt ends in `banking-saas-data-platform`, and `ls sql/postgres` lists six `.sql` files.
+✅ **Check:** something like `psql (PostgreSQL) 17.2`. Any version **14 or newer** is fine.
+
+⚠️ **If it fails:**
+
+| Message | What to do |
+|---|---|
+| `psql is not recognized` (Windows) but PostgreSQL is installed | Add its `bin` folder for this window: `$env:Path += ";C:\Program Files\PostgreSQL\17\bin"` (change `17` to your version). To make it permanent: Windows search → *Edit the system environment variables* → Environment Variables → Path → New |
+| PostgreSQL isn't installed | Install it from **postgresql.org/download** (Windows: the EDB installer, keep the defaults, **remember the password you set for `postgres`**, port 5432). macOS: `brew install postgresql@17` |
+| `connection refused` later | The PostgreSQL service isn't running. Windows: *Services* → `postgresql-x64-17` → Start. macOS: `brew services start postgresql@17` |
 
 ---
 
-## Step 2: Create the server and load the data
+## Step 2: Get the latest project
 
-Read the script first (`less scripts/azure/05_postgres.sh`, `q` to quit), then:
+In your project folder (the one you cloned in Module 2):
 
-```bash
-bash scripts/azure/05_postgres.sh
+```powershell
+cd C:\path\to\banking-saas-data-platform     # your folder
+git pull
+dir sql\postgres                             # ls sql/postgres on macOS/Linux
 ```
 
-![Run the PostgreSQL script](images/module-04/01-run-postgres-script.png)
+✅ **Check:** you see `01_…` to `07_verify.sql` and `run_all.psql`.
 
-1. Type `yes` (🔴 1).
-2. **Creating the server takes 5–10 minutes** (🔴 2). Leave the tab open. If Cloud Shell times out, open it again, repeat Step 1 and re-run the script: it continues where it stopped.
-3. The script then adds a firewall rule for this Cloud Shell session, creates the `corebanking` database, applies `01`–`05`, and loads the five CSV files.
+---
 
-✅ **Check:** the final table (🔴 3):
+## Step 3: Build and load the database (one command)
+
+Read the script first (open `scripts\local\setup_postgres.ps1` in VS Code). It:
+
+1. asks for your PostgreSQL password **once** (🔒 not shown, not saved, cleared at the end);
+2. creates the `corebanking` database if it doesn't exist;
+3. runs `sql/postgres/run_all.psql`: schemas `01`–`05`, then copies the five CSV files into staging and calls `staging.load_all()`;
+4. runs `sql/postgres/07_verify.sql`: 17 PASS/FAIL checks.
+
+**Windows (PowerShell):**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\local\setup_postgres.ps1
+```
+
+**macOS / Linux / Git Bash:**
+
+```bash
+bash scripts/local/setup_postgres.sh
+```
+
+It uses user `postgres` on `localhost:5432`. Different settings? Set them first, e.g. `$env:PGUSER="myuser"; $env:PGPORT="5433"` (PowerShell) or `PGUSER=myuser bash scripts/local/setup_postgres.sh`.
+
+![Run the setup script](images/module-04/11-local-setup.png)
+
+✅ **Check:** the load summary (🔴 2):
 
 | table_name | rows_read | rows_inserted | rows_updated | rows_skipped | rows_rejected |
 |---|---|---|---|---|---|
@@ -72,86 +109,50 @@ bash scripts/azure/05_postgres.sh
 | core.account | 901 | 890 | 0 | 1 | 10 |
 | core.loan | 150 | 146 | 0 | 0 | 4 |
 
+and at the end **`passed 17 | failed 0`** (🔴 3).
+
+Run the script a **second time**. Now `rows_inserted` is 0 and almost everything is `rows_skipped`: the load is **idempotent**. Re-running it never duplicates data (theory section 4.5).
+
 ⚠️ **If it fails:**
 
 | Message | What to do |
 |---|---|
-| `LocationIsOfferRestricted` or "restricted from provisioning in this region" | Try another region for the server only: `PG_LOCATION=southindia bash scripts/azure/05_postgres.sh`. If that works, put `PG_LOCATION="${PG_LOCATION:-southindia}"` in `config.sh` on your laptop, commit and push |
-| `(SkuNotAvailable) Specified SKU is not supported in this region` | Usually Azure has no spare capacity for that size there right now, even if it is listed. The failed server is deleted by Azure (state `Dropping`); the script waits for that. Then try the next size up, `PG_SKU=Standard_B2s bash scripts/azure/05_postgres.sh` (about twice the cost), or another region: `PG_LOCATION=northeurope bash scripts/azure/05_postgres.sh`. To see which sizes a region lists for you: `az postgres flexible-server list-skus --location centralindia --query "[0] \| (supportedFlexibleServerEditions \|\| supportedServerEditions)[?name=='Burstable'] \| [0] \| (supportedServerSkus \|\| supportedSkus)[].name" -o tsv` |
-| `The location is restricted from performing this operation` | Your subscription is blocked from that region. Check a region with `az postgres flexible-server list-skus --location <region> --query "[0].reason" -o tsv`: empty means allowed. Pick an allowed region, or open a support request (Service and subscription limits) to unblock one |
-| `Firewall rule operations are not supported for a server without public access enabled` | The server was created by an older version of the script (`--public-access None` now means Disabled). Run `git pull` and run the script again: it switches public access on, still with no open rules |
-| "version 17 ... not supported" | `PG_VERSION=16 bash scripts/azure/05_postgres.sh` (and the same edit in `config.sh`) |
-| "Can't read secret pg-admin-password" | Module 2's Key Vault step didn't finish: re-run `01_foundation.sh` |
-| A server with that name already exists (someone else's) | Edit the `PG_SERVER` line in `config.sh`, e.g. `psql-fintrust-dev-kn7` |
+| `password authentication failed` | Wrong password for that user. It's the one you chose when you installed PostgreSQL |
+| `permission denied to create database` / `to create role` | Your user isn't allowed to. Use `postgres`, or give your user the rights once as `postgres`: `ALTER ROLE myuser CREATEDB CREATEROLE;` |
+| `could not open file "datasets/…"` | Run it from the project folder, or with the full path as shown above. The script moves to the project root itself, so check that `datasets\postgres\*.csv` exist (`git pull`) |
+| `running scripts is disabled on this system` | You ran `.\setup_postgres.ps1` directly. Use the `powershell -ExecutionPolicy Bypass -File …` line above (it allows only this one run) |
+| Odd characters / `invalid byte sequence` | The script sets `PGCLIENTENCODING=UTF8`. If you run `psql` by hand on Windows, run `$env:PGCLIENTENCODING="UTF8"` first |
 
 ---
 
-## Step 3: Look at the server in the portal
+## Step 4: Connect with psql and look around
 
-![Server overview](images/module-04/02-server-overview.png)
-
-Portal → **Resource groups** → `rg-fintrust-dev` → `psql-fintrust-dev-kn`.
-
-✅ **Check** on **Overview**:
-
-- **Status: Ready** (🔴 1).
-- **PostgreSQL version: 17** (🔴 2).
-- **Compute + storage: Burstable, B1ms, 32 GiB** (🔴 3).
-- Note the **Server name** (`psql-fintrust-dev-kn.postgres.database.azure.com`) and the **Administrator login** (`fintrustadmin`).
-
-Also open **Settings → Compute + storage** and **High availability** (off) and **Backup and restore** (7 days) just to see them. Don't change anything.
-
----
-
-## Step 4: Check the firewall and the database
-
-![Networking](images/module-04/03-networking.png)
-
-1. **Settings → Networking**.
-
-   ✅ **Check:** **Public access** is allowed, with **one firewall rule**, `cloudshell`, for a single IP address (🔴 1). No rule covers `0.0.0.0 – 255.255.255.255` (🔴 2).
-
-   The rule allows only your current Cloud Shell session. A new session gets a new IP: re-running `05_postgres.sh` updates the rule.
-
-![Databases](images/module-04/04-databases.png)
-
-2. **Settings → Databases**.
-
-   ✅ **Check:** `corebanking` is listed (🔴 1), next to the system databases `postgres`, `azure_maintenance` and `azure_sys`.
-
----
-
-## Step 5: Connect with psql
-
-In Cloud Shell, from the project folder:
-
-```bash
-source scripts/azure/config.sh
-export PGHOST="$PG_SERVER.postgres.database.azure.com" PGDATABASE="$PG_DB" PGUSER="$PG_ADMIN_USER" PGSSLMODE=require
-export PGPASSWORD=$(az keyvault secret show --vault-name "$KV" --name "$SECRET_PG_ADMIN" --query value -o tsv)
-psql
+```powershell
+psql -U postgres -d corebanking
 ```
 
-🔒 The password goes from Key Vault into a variable. It's never shown. Don't `echo $PGPASSWORD`.
+Type the password when asked (🔒 it isn't shown as you type).
 
-![psql connect](images/module-04/05-psql-connect.png)
+![psql connect](images/module-04/12-local-psql.png)
 
-✅ **Check:** the prompt becomes `corebanking=>` (🔴 1). Try:
+✅ **Check:** the prompt becomes `corebanking=#` (🔴 1). Try:
 
 ```sql
 \dn                          -- schemas: core, platform, ref, staging, util
 \dt core.*                   -- the four core tables
-\d core.account              -- columns, keys, CHECKs, foreign keys, indexes, triggers
+\d core.account              -- columns, keys, CHECKs, foreign keys, indexes, triggers, policies
 SELECT * FROM ref.account_type;
 ```
 
-Look at `\d core.account` carefully (🔴 2): the primary key `(tenant_id, account_id)`, foreign keys that include `tenant_id`, and the named CHECK constraints. That's section 4.3 of the theory.
+Look at `\d core.account` carefully (🔴 2): the primary key `(tenant_id, account_id)`, foreign keys that include `tenant_id`, the named CHECK constraints and the RLS policy. That's section 4.3 of the theory.
+
+> The prompt ends in `#` because `postgres` is a **superuser**. Superusers bypass row-level security, which is why Step 6 switches to the application role first. In a company, nobody connects as a superuser for daily work.
 
 ---
 
-## Step 6: Read the load results and the rejects
+## Step 5: Read the load results and the rejects
 
-Still in `psql`, run the first sections of `sql/postgres/06_explore_and_test.sql`. Open the file in the Cloud Shell editor (`code sql/postgres/06_explore_and_test.sql`) and copy one section at a time, or run all of it with `\i sql/postgres/06_explore_and_test.sql` and scroll.
+Still in `psql`, run the first sections of `sql/postgres/06_explore_and_test.sql`. Open it in VS Code and copy one section at a time, or run all of it with `\i sql/postgres/06_explore_and_test.sql` (start `psql` from the project folder) and scroll.
 
 ```sql
 SELECT * FROM staging.load_summary;
@@ -175,7 +176,7 @@ Then sections 3 and 4: rows per tenant, and the newer version of `T002 / C00065`
 
 ---
 
-## Step 7: Test row-level security
+## Step 6: Test row-level security
 
 Run sections 5–7 of `06_explore_and_test.sql`:
 
@@ -207,81 +208,47 @@ RESET ROLE;
 | T002 asking for T001 | **0** | Even an explicit filter can't cross tenants |
 | The buggy join under RLS | **296** (T002's accounts) | RLS makes the bug harmless |
 
-⚠️ If you see all tenants, you forgot `SET ROLE app_tenant_user`: the admin **owns** the tables, and owners bypass RLS.
+⚠️ If you see all tenants, you forgot `SET ROLE app_tenant_user`. Your login is a superuser (or owns the tables), and both bypass RLS.
 
 Finish with sections 8–9 (the `updated_at` trigger test, rolled back, and the `EXPLAIN` plans), then type `\q` to leave psql.
 
 ---
 
-## Step 8 (optional): Connect from your laptop
+## Step 7: Run the verification again on your own
 
-Use any PostgreSQL tool you like (VS Code's **PostgreSQL** extension, DBeaver, pgAdmin).
-
-**8.1 Allow your laptop's IP.** Portal → server → **Networking** → **+ Add current client IP address** → **Save**. (It adds a rule for the IP your browser is using.)
-
-**8.2 Copy the password to the clipboard without showing it.** In PowerShell on your laptop:
+The setup script already ran it once. Run it by hand so you know the command:
 
 ```powershell
-az keyvault secret show --vault-name kv-fintrust-dev-kn --name pg-admin-password --query value -o tsv | Set-Clipboard
+psql -U postgres -d corebanking -f sql/postgres/07_verify.sql
 ```
 
-![Laptop connection](images/module-04/08-laptop-connection.png)
+![Verify output](images/module-04/13-local-verify.png)
 
-**8.3 Create the connection** (🔴 1–4):
+✅ **Check:** 17 `PASS` lines (🔴 1) and **`passed 17 | failed 0`** (🔴 2). The checks cover schemas, lookup tables, row counts, the 19 rejects, the newer-version rule, RLS (enabled, policies, fail-closed, isolation) and the `updated_at` indexes. The RLS checks run inside a transaction that is rolled back, so nothing changes.
+
+---
+
+## Step 8 (optional): Browse it in VS Code or DBeaver
+
+Use any PostgreSQL tool you like (VS Code's **PostgreSQL** extension, DBeaver, pgAdmin):
 
 | Field | Value |
 |---|---|
-| Server / Host | `psql-fintrust-dev-kn.postgres.database.azure.com` |
+| Host | `localhost` |
 | Port | `5432` |
 | Database | `corebanking` |
-| User | `fintrustadmin` |
-| Password | paste (**Ctrl+V**), and leave **Save password** unticked |
-| SSL mode | `require` |
+| User | `postgres` |
+| Password | yours (leave **Save password** unticked on shared computers) |
+| SSL | off is fine for `localhost` |
 
-Then clear the clipboard: `Set-Clipboard -Value $null`.
-
-✅ **Check:** you can browse the `core` schema and run the queries from Step 6.
-
-> 🔒 In a real company, people don't log in as the admin from laptops. You'd sign in with your Microsoft Entra account instead (no database password). We use the admin here only to keep the setup short.
+✅ **Check:** you can browse the `core` schema and run the queries from Step 5.
 
 ---
 
-## Step 9: Run the verification script
-
-Back in Cloud Shell (project folder):
-
-```bash
-bash scripts/azure/06_verify_postgres.sh
-```
-
-![Verify output](images/module-04/09-verify-output.png)
-
-✅ **Check:** **0 failed** (🔴 2). It checks the server settings, the firewall, the row counts, the rejects, RLS behaviour and the indexes, without printing any secret.
-
-⚠️ "can't connect": new Cloud Shell session, new IP. Re-run `bash scripts/azure/05_postgres.sh` (safe), then this script again.
-
----
-
-## Step 10: Stop the server
-
-```bash
-bash scripts/azure/pg_power.sh stop
-bash scripts/azure/pg_power.sh status
-```
-
-![Stop the server](images/module-04/10-stop-server.png)
-
-✅ **Check:** state **Stopped** (🔴 2). A stopped server costs only its storage.
-
-- Start it again when you need it: `bash scripts/azure/pg_power.sh start` (1–3 minutes).
-- ⚠️ Azure **automatically restarts** a stopped server after **7 days**. Run `pg_power.sh status` once a week, and watch your budget alerts.
-
----
-
-## Step 11: Verify the AI, then report back
+## Step 9: Verify the AI, then report back
 
 1. Do **section 10** of the [theory page](04-postgresql-multitenant-core-banking.md#10-verify-the-ai): list the problems **before** opening the answer.
-2. Add an entry to `ai-log.md`, then on your laptop:
+2. Add an entry to `ai-log.md`, then:
 
    ```powershell
    git add ai-log.md
@@ -289,16 +256,38 @@ bash scripts/azure/pg_power.sh status
    git push
    ```
 
-3. Reply with your answers to **questions 2–9** from [section 11](04-postgresql-multitenant-core-banking.md#11-practice-assignment), including the last 8 lines of `06_verify_postgres.sh` and the `load_summary` output, then **"Module 4 done"**.
+3. Reply with your answers to **questions 2–9** from [section 11](04-postgresql-multitenant-core-banking.md#11-practice-assignment), including the `passed | failed` line of `07_verify.sql` and the `load_summary` output, then **"Module 4 done"**.
 
 ---
 
 ## Cost and clean-up
 
-| Resource | Cost |
-|---|---|
-| PostgreSQL B1ms compute | Per hour **while running**: stop it after every session |
-| 32 GB storage + backups | Small monthly charge, also while stopped |
-| Firewall rules, roles, the database itself | Free |
+Nothing to pay. **Keep the `corebanking` database**: Module 7 extracts from it with Azure Data Factory. To start completely fresh: `psql -U postgres -c "DROP DATABASE corebanking"`, then run Step 3 again.
 
-**Don't delete the server:** Modules 7 and 8 extract from it. Just keep it **stopped** when you're not using it.
+---
+
+## Appendix: the same database on Azure (optional)
+
+Only if your subscription **can** create Azure Database for PostgreSQL (for example Pay-As-You-Go). On a Free Trial, the create step fails with `SkuNotAvailable`. That's the reason for the laptop route above, not a mistake on your side.
+
+In **Cloud Shell**, from the project folder:
+
+```bash
+bash scripts/azure/05_postgres.sh          # create the server (5–10 min), firewall, database, load
+bash scripts/azure/06_verify_postgres.sh   # server settings + the same database checks
+bash scripts/azure/pg_power.sh stop        # ALWAYS stop it after a session: it costs money while running
+```
+
+![Run the PostgreSQL script](images/module-04/01-run-postgres-script.png)
+
+It creates `psql-fintrust-dev-kn` (PostgreSQL 17, Burstable B1ms, 32 GiB, 7-day backups, public access with a firewall rule for your Cloud Shell IP only), with the admin password read from Key Vault. The SQL it runs is the same `01`–`05` files and CSV load as Step 3.
+
+| Message | What to do |
+|---|---|
+| `(SkuNotAvailable) Specified SKU is not supported in this region` | Capacity isn't offered to your subscription there. On a Free Trial this is expected: use the laptop route. On Pay-As-You-Go, wait for the failed server to finish `Dropping` (the script waits), then try `PG_SKU=Standard_B2s` or another region with `PG_LOCATION=northeurope` |
+| `The location is restricted from performing this operation` | Your subscription is blocked from that region. Check with `az postgres flexible-server list-skus --location <region> --query "[0].reason" -o tsv`: empty means allowed |
+| `Firewall rule operations are not supported for a server without public access enabled` | Created by an older version of the script. `git pull` and run it again: it switches public access on, still with no open rules |
+
+![Stop the server](images/module-04/10-stop-server.png)
+
+⚠️ Azure **automatically restarts** a stopped server after **7 days**. Check `bash scripts/azure/pg_power.sh status` weekly, and watch your budget alerts.

@@ -1,9 +1,11 @@
 # Module 4: PostgreSQL Multi-Tenant Core-Banking Database
 
-> **Goal:** build the core-banking **source system** the data platform will extract from: an **Azure Database for PostgreSQL flexible server** with a multi-tenant schema (tenant-first keys, tenant-aware foreign keys, lookup tables), a **constraint-driven load** that records every rejected row and why, **row-level security** so one bank can never see another's data, and the `updated_at` discipline that incremental loads depend on.
-> **Time:** theory 1.5–2 hours · lab 1.5–2 hours · **Cost:** the server is the first resource that costs real money while it runs, so **stop it when you finish** (section 4.10)
+> **Goal:** build the core-banking **source system** the data platform will extract from: a **PostgreSQL** database with a multi-tenant schema (tenant-first keys, tenant-aware foreign keys, lookup tables), a **constraint-driven load** that records every rejected row and why, **row-level security** so one bank can never see another's data, and the `updated_at` discipline that incremental loads depend on.
+> **Time:** theory 1.5–2 hours · lab 1–1.5 hours · **Cost:** free. It runs on the PostgreSQL on your laptop (see the Free Trial note below)
 > **Hands-on part:** [Module 4 Lab](04-lab-postgresql-multitenant-core-banking.md) (step by step, with pictures)
-> **Before you start:** Modules 2 and 3 are done. Key Vault holds `pg-admin-password` (generated in Module 2).
+> **Before you start:** Modules 2 and 3 are done, and PostgreSQL 14+ is installed on your laptop.
+
+> **Azure Free Trial edition.** Free Trial subscriptions usually can't create Azure Database for PostgreSQL (`SkuNotAvailable` in every region), and quota increases need an upgrade. So the core-banking database runs on **your laptop**, playing the bank's **on-premises** system. That's realistic: in Module 7, Azure Data Factory reaches it through a **self-hosted integration runtime**, the standard way companies connect on-premises databases to Azure. All the SQL in this module is identical on Azure; section 4.1 and the lab's appendix describe the Azure server for subscriptions that allow it.
 
 ---
 
@@ -13,7 +15,7 @@ Every bank on FinTrust's platform keeps its **branches, customers, accounts and 
 
 | What we build | Name / detail |
 |---|---|
-| Server | `psql-fintrust-dev-kn`: PostgreSQL 17, Burstable B1ms, 32 GB, 7-day backups |
+| Server | The PostgreSQL 14+ on your laptop (`localhost:5432`). On Pay-As-You-Go: Azure `psql-fintrust-dev-kn`, PostgreSQL 17, Burstable B1ms |
 | Database | `corebanking` |
 | Schemas | `platform` (tenant register), `ref` (lookup tables), `core` (banking tables), `staging` (raw files + load log), `util` (helpers) |
 | Tables | 9 lookup tables, `platform.tenant`, `core.branch`, `core.customer`, `core.account`, `core.loan` |
@@ -65,7 +67,9 @@ A data engineer who understands source-system design asks the right questions wh
 
 ## 4. Concepts in depth
 
-### 4.1 Azure Database for PostgreSQL flexible server
+### 4.1 Where the database runs: on-premises vs Azure Database for PostgreSQL
+
+In this edition the database runs on your laptop, like a bank's on-premises server. If you later move it to Azure, these are the choices you'd make (the lab's appendix has a script for it):
 
 | Setting | Options | Our choice | Why |
 |---|---|---|---|
@@ -215,7 +219,9 @@ Read plans with `EXPLAIN`. On ~600 rows the planner correctly prefers a **sequen
 
 Applications get **their own login, granted a group role**, never the admin. The admin password lives only in Key Vault.
 
-### 4.10 Cost: stop the server
+### 4.10 Cost: stop the server (Azure route only)
+
+On your laptop this costs nothing. If you use the Azure server instead:
 
 | State | You pay for |
 |---|---|
@@ -235,12 +241,12 @@ Azure **restarts a stopped server automatically after 7 days**, so check `pg_pow
 
 The [lab](04-lab-postgresql-multitenant-core-banking.md) walks through each one with pictures:
 
-1. Cloud Shell: get the latest project, run `05_postgres.sh`.
-2. Portal: server overview, compute, networking (firewall rules), databases.
-3. Cloud Shell: connect with `psql`, run `sql/postgres/06_explore_and_test.sql` section by section.
-4. Optional: connect from VS Code or DBeaver on your laptop.
-5. Run `06_verify_postgres.sh`.
-6. Stop the server.
+1. Check that PostgreSQL 14+ and `psql` work on your laptop.
+2. `git pull`, then run `scripts/local/setup_postgres.ps1` (Windows) or `.sh`: it creates `corebanking`, applies 01–05, loads the CSVs and runs the 17 checks.
+3. Connect with `psql`, run `sql/postgres/06_explore_and_test.sql` section by section.
+4. Run `sql/postgres/07_verify.sql` yourself.
+5. Optional: browse it in VS Code or DBeaver.
+6. Optional (Pay-As-You-Go only): the same database on Azure, from the lab's appendix.
 
 ---
 
@@ -254,9 +260,12 @@ The [lab](04-lab-postgresql-multitenant-core-banking.md) walks through each one 
 | [`sql/postgres/04_staging_and_load.sql`](../sql/postgres/04_staging_and_load.sql) | Raw tables, load log, `staging.load_table`, `CALL staging.load_all()`, `staging.load_summary` |
 | [`sql/postgres/05_row_level_security.sql`](../sql/postgres/05_row_level_security.sql) | Grants, `platform.current_tenant_id()`, two policies per table |
 | [`sql/postgres/06_explore_and_test.sql`](../sql/postgres/06_explore_and_test.sql) | Guided queries: load results, rejects, RLS demo, the cross-tenant join bug, `EXPLAIN` |
-| [`scripts/azure/05_postgres.sh`](../scripts/azure/05_postgres.sh) | Creates the server, firewall rule and database; applies 01–05; loads the CSVs |
-| [`scripts/azure/06_verify_postgres.sh`](../scripts/azure/06_verify_postgres.sh) | Read-only PASS/FAIL checks, including RLS |
-| [`scripts/azure/pg_power.sh`](../scripts/azure/pg_power.sh) | `status` / `start` / `stop` |
+| [`sql/postgres/07_verify.sql`](../sql/postgres/07_verify.sql) | 17 read-only PASS/FAIL checks, including RLS (rolled back) |
+| [`sql/postgres/run_all.psql`](../sql/postgres/run_all.psql) | One `psql` run: applies 01–05, copies the CSVs into staging, calls the load, prints the summary |
+| [`scripts/local/setup_postgres.ps1`](../scripts/local/setup_postgres.ps1) / [`.sh`](../scripts/local/setup_postgres.sh) | Laptop route: asks the password once, creates `corebanking`, runs `run_all.psql` and `07_verify.sql` |
+| [`scripts/azure/05_postgres.sh`](../scripts/azure/05_postgres.sh) | Azure route (Pay-As-You-Go): server, firewall rule, database, same load |
+| [`scripts/azure/06_verify_postgres.sh`](../scripts/azure/06_verify_postgres.sh) | Azure route: server settings + database checks |
+| [`scripts/azure/pg_power.sh`](../scripts/azure/pg_power.sh) | Azure route: `status` / `start` / `stop` |
 
 Every SQL file is **safe to re-run** (`IF NOT EXISTS`, `CREATE OR REPLACE`, `ON CONFLICT`).
 
@@ -335,8 +344,8 @@ Rows per tenant:
 - `T002 / C00065` has phone `+91-9000000001` (the newer version won).
 - Wrong join (customer_id only) returns **2,657** rows; the right join returns **890**.
 - As `app_tenant_user`: **0** rows without a tenant; only T002 rows after `SET app.tenant_id = 'T002'`.
-- `06_verify_postgres.sh`: **0 failed**.
-- Running `05_postgres.sh` again: all rows **skipped**, nothing inserted (idempotent). The same 19 rows are rejected again in the new batch, because the source files still contain them.
+- `07_verify.sql`: **passed 17, failed 0**.
+- Running the setup script again: all rows **skipped**, nothing inserted (idempotent). The same 19 rows are rejected again in the new batch, because the source files still contain them.
 
 ---
 
@@ -344,9 +353,13 @@ Rows per tenant:
 
 | Error / symptom | Cause | Fix |
 |---|---|---|
-| `scripts/azure/...: No such file or directory` | New Cloud Shell session: you're in `~` | `cd ~/banking-saas-data-platform && git pull` (clone first if missing) |
+| `psql is not recognized` | PostgreSQL's `bin` folder isn't on PATH | `$env:Path += ";C:\Program Files\PostgreSQL\17\bin"` (your version), or add it permanently |
+| `password authentication failed for user "postgres"` | Wrong local password | It's the one you chose when installing PostgreSQL |
+| `permission denied to create database` / `role` | Your login lacks the rights | Use `postgres`, or as `postgres`: `ALTER ROLE <you> CREATEDB CREATEROLE;` |
+| `could not open file "datasets/..."` | `psql` started outside the project folder | Use the setup script (it moves to the project root), or `cd` to the project folder first |
+| `scripts/azure/...: No such file or directory` (Azure route) | New Cloud Shell session: you're in `~` | `cd ~/banking-saas-data-platform && git pull` (clone first if missing) |
 | `LocationIsOfferRestricted` / "subscription is restricted from provisioning in this region" | Some subscription types can't create PostgreSQL in some regions | Run with another region for the server only: `PG_LOCATION=southindia bash scripts/azure/05_postgres.sh` (and use the same `PG_LOCATION` in later modules, or set it in `config.sh`) |
-| `(SkuNotAvailable) Specified SKU is not supported in this region` | No spare capacity for that size in that region right now (it can be listed and still fail) | Wait for the failed server to finish `Dropping`, then use `PG_SKU=Standard_B2s` or another allowed region (`PG_LOCATION=...`) |
+| `(SkuNotAvailable) Specified SKU is not supported in this region` (Azure route) | On a Free Trial: PostgreSQL capacity isn't offered to the subscription. On Pay-As-You-Go: no spare capacity there right now | Free Trial: use the laptop route. Pay-As-You-Go: wait for `Dropping` to finish, then `PG_SKU=Standard_B2s` or another region |
 | `Firewall rule operations are not supported for a server without public access enabled` | In current Azure CLI versions `--public-access None` means Disabled | The script now creates the server with `--public-access Enabled` (no rules until it adds yours) and fixes older servers |
 | "version 17 is not supported" | Version not offered in the region yet | `PG_VERSION=16 bash scripts/azure/05_postgres.sh`, or set it in `config.sh` |
 | Server name already exists | Names are global | Edit the `PG_SERVER` line in `config.sh` (e.g. `psql-fintrust-dev-kn7`), commit, re-run |
@@ -354,7 +367,7 @@ Rows per tenant:
 | `password authentication failed` | Wrong user or the secret changed | User is `fintrustadmin`; the password is read from Key Vault, never typed |
 | `SSL connection is required` | Client without TLS | Use `sslmode=require` |
 | `permission denied to set role "app_tenant_user"` | 01 wasn't applied, so the admin isn't a member | Re-run `05_postgres.sh` (it re-applies 01–05 safely) |
-| RLS test shows all tenants | You're still the table **owner**; owners bypass RLS | `SET ROLE app_tenant_user;` first, as in `06_explore_and_test.sql` |
+| RLS test shows all tenants | You're a **superuser** (`postgres`) or the table **owner**; both bypass RLS | `SET ROLE app_tenant_user;` first, as in `06_explore_and_test.sql` |
 | `unrecognized configuration parameter "app.tenant_id"` | Called `current_setting('app.tenant_id')` without the second argument `true` | Use `current_setting('app.tenant_id', true)` |
 | Verify script: "server state is Stopped" | You stopped it, or it auto-stopped | `bash scripts/azure/pg_power.sh start` |
 | Server running again days after you stopped it | Azure auto-starts after 7 days | Stop it again; check `pg_power.sh status` weekly |
@@ -412,7 +425,7 @@ Add this exercise to your `ai-log.md`.
 
 **A. Build** (follow the [lab](04-lab-postgresql-multitenant-core-banking.md))
 
-1. Run `05_postgres.sh`, explore with `06_explore_and_test.sql`, run `06_verify_postgres.sh`, then **stop the server**.
+1. Run the setup script, explore with `06_explore_and_test.sql`, and run `07_verify.sql`.
 
 **B. Understand**
 
@@ -429,7 +442,7 @@ Add this exercise to your `ai-log.md`.
 
 **D. Prove it**
 
-9. Paste the **last 8 lines** of `06_verify_postgres.sh` and the output of `SELECT * FROM staging.load_summary;`.
+9. Paste the `passed | failed` line of `07_verify.sql` and the output of `SELECT * FROM staging.load_summary;`.
 
 When finished, reply with your answers to **2–9** and **"Module 4 done"**.
 

@@ -4,6 +4,14 @@
 
 **Time needed:** 2–3 hours · **Cost:** ₹0
 
+> **Update: Azure Free Trial edition.** This page describes the original design with Azure Synapse. The project now runs on an Azure Free Trial subscription, where Synapse workspaces and Azure Database for PostgreSQL are usually blocked, so:
+>
+> - **Azure Data Factory** replaces Synapse pipelines (same pipeline engine and activities).
+> - **Databricks Free Edition** replaces Synapse Spark notebooks (PySpark and Delta Lake are the same).
+> - The core-banking **PostgreSQL** runs on your laptop as the bank's **on-premises** system, reached through a self-hosted integration runtime.
+>
+> Everything else (ADLS Gen2, Azure SQL with CDC, Cosmos DB, Azure Functions, Key Vault, managed identities) is unchanged. See [Azure Free Trial edition](../README.md#azure-free-trial-edition) in the README; Module 16 maps the project back to Synapse and Fabric for interviews.
+
 ---
 
 ## 1. What is it?
