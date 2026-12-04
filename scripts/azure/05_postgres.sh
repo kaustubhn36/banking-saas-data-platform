@@ -42,25 +42,56 @@ fi
 # -----------------------------------------------------------------------------
 step "1. PostgreSQL flexible server (first time: 5–10 minutes)"
 # -----------------------------------------------------------------------------
-if az postgres flexible-server show --resource-group "$RG" --name "$PG_SERVER" -o none 2>/dev/null; then
-  echo "exists : $PG_SERVER"
+srv_state() { az postgres flexible-server show --resource-group "$RG" --name "$PG_SERVER" --query state -o tsv 2>/dev/null || true; }
+
+# A create that failed (for example SkuNotAvailable) can leave a server that
+# Azure is still deleting. Wait for it to disappear before creating a new one.
+state=$(srv_state)
+waited=0
+while [ "$state" = "Dropping" ] && [ "$waited" -lt 30 ]; do
+  echo "  a failed earlier attempt is still being deleted by Azure (state Dropping): waiting... ($waited/30)"
+  sleep 20; waited=$((waited + 1)); state=$(srv_state)
+done
+[ "$state" = "Dropping" ] && { echo "Still Dropping after 10 minutes. Wait a few minutes and run this script again."; exit 1; }
+
+if [ -n "$state" ]; then
+  echo "exists : $PG_SERVER (state $state)"
+  existing_location=$(az postgres flexible-server show --resource-group "$RG" --name "$PG_SERVER" --query location -o tsv | tr -d ' ' | tr '[:upper:]' '[:lower:]')
+  [ "$existing_location" = "$PG_LOCATION" ] || echo "  note: the server is in $existing_location, not $PG_LOCATION. Using the existing server."
 else
   # --admin-password must be passed on the command line here. It comes from Key
   # Vault into a variable, so it is not typed, echoed or saved in history.
+  # --public-access Enabled: reachable over the internet, but only from IPs that
+  # a firewall rule allows. There are no rules yet, so nobody can connect until
+  # step 2 adds this Cloud Shell session's IP. (Careful: in current Azure CLI
+  # versions "None" means "Disabled", which blocks firewall rules completely.)
   az postgres flexible-server create --resource-group "$RG" --name "$PG_SERVER" --location "$PG_LOCATION" \
     --tier Burstable --sku-name "$PG_SKU" --storage-size 32 --version "$PG_VERSION" \
     --admin-user "$PG_ADMIN_USER" --admin-password "$PG_ADMIN_PASSWORD" \
-    --public-access None --backup-retention 7 \
-    --tags "${TAGS[@]}" --yes -o none
+    --public-access Enabled --backup-retention 7 \
+    --tags "${TAGS[@]}" --yes -o none \
+  || { echo
+       echo "Create failed. If it says SkuNotAvailable, Azure has no spare $PG_SKU capacity there right now."
+       echo "Azure deletes the failed server by itself (state Dropping). Then try another size or region, e.g.:"
+       echo "  PG_SKU=Standard_B2s bash scripts/azure/05_postgres.sh"
+       echo "  PG_LOCATION=northeurope bash scripts/azure/05_postgres.sh"
+       exit 1; }
   echo "created: $PG_SERVER"
+  state=$(srv_state)
 fi
-state=$(az postgres flexible-server show --resource-group "$RG" --name "$PG_SERVER" --query state -o tsv)
+
 if [ "$state" = "Stopped" ]; then
   echo "Server is stopped: starting it (about 2 minutes)..."
   az postgres flexible-server start --resource-group "$RG" --name "$PG_SERVER" -o none
 fi
+# Servers created with an older version of this script have public access off.
+public=$(az postgres flexible-server show --resource-group "$RG" --name "$PG_SERVER" --query network.publicNetworkAccess -o tsv)
+if [ "$public" = "Disabled" ]; then
+  echo "Public access is Disabled (firewall rules can't work): turning it on, still with no open rules..."
+  az postgres flexible-server update --resource-group "$RG" --name "$PG_SERVER" --public-access Enabled --yes -o none
+fi
 az postgres flexible-server show --resource-group "$RG" --name "$PG_SERVER" -o table \
-  --query "{name:name, state:state, version:version, sku:sku.name, storageGB:storage.storageSizeGb, ha:highAvailability.mode}"
+  --query "{name:name, state:state, version:version, sku:sku.name, storageGB:storage.storageSizeGb, ha:highAvailability.mode, publicAccess:network.publicNetworkAccess}"
 
 # -----------------------------------------------------------------------------
 step "2. Firewall: allow this Cloud Shell session"
