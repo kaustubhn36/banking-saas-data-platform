@@ -1,8 +1,9 @@
-# Multi-Tenant Banking SaaS Data Platform on Azure Synapse
+# Multi-Tenant Banking SaaS Data Platform on Azure
 
-**A hands-on, end-to-end Azure data engineering project: a SaaS platform that serves several banks (tenants) from one data platform, built with Azure Synapse pipelines and Spark notebooks, PostgreSQL, Azure SQL (CDC), Cosmos DB, Azure Functions, Delta Lake, Key Vault and GitHub Actions, using AI-assisted engineering throughout.**
+**A hands-on, end-to-end Azure data engineering project: a SaaS platform that serves several banks (tenants) from one data platform, built with Azure Data Factory, Databricks (PySpark, Delta Lake), PostgreSQL, Azure SQL (CDC), Cosmos DB, Azure Functions, ADLS Gen2, Key Vault and GitHub Actions, using AI-assisted engineering throughout. Designed to run on an Azure Free Trial subscription.**
 
-![Azure Synapse](https://img.shields.io/badge/Azure%20Synapse-0078D4?logo=microsoftazure&logoColor=white)
+![Azure Data Factory](https://img.shields.io/badge/Azure%20Data%20Factory-0078D4?logo=microsoftazure&logoColor=white)
+![Databricks](https://img.shields.io/badge/Databricks-FF3621?logo=databricks&logoColor=white)
 ![PySpark](https://img.shields.io/badge/PySpark-E25A1C?logo=apachespark&logoColor=white)
 ![Delta Lake](https://img.shields.io/badge/Delta%20Lake-003366)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
@@ -13,18 +14,35 @@
 
 > 🚧 **Work in progress.** The project is built module by module. The tracker below shows what's complete.
 
+## Azure Free Trial edition
+
+Everything here is designed to work on an **Azure Free Trial** subscription, where some services can't be created and quota increases need an upgrade:
+
+| Need | Used here | Why |
+|---|---|---|
+| Core-banking source database | **PostgreSQL on your laptop**, playing the bank's on-premises system | Azure Database for PostgreSQL is usually blocked on Free Trial (`SkuNotAvailable`). Reaching an on-premises database through a self-hosted integration runtime is a common real-world pattern |
+| Card platform with CDC | **Azure SQL Database free offer** | Free monthly allowance; CDC is a SQL Server/Azure SQL feature |
+| Payment events | **Cosmos DB free tier** + **Azure Functions** (consumption plan) | Both have free allowances |
+| Pipelines / orchestration | **Azure Data Factory** | Same pipeline engine and activities as Synapse pipelines; small runs are covered by the trial credit |
+| Spark notebooks, Delta Lake | **Databricks Free Edition** | Free serverless Spark. Synapse workspaces and Spark pools are often blocked on Free Trial |
+| Data lake | **ADLS Gen2** (Module 3) | Small storage costs, covered by the trial credit |
+
+Synapse and Microsoft Fabric still matter for the job description: Module 16 maps every piece of this project to its Synapse and Fabric equivalent (and uses the Fabric free trial if you have it).
+
 ## What this project does
 
 **FinTrust Cloud** is a fictional software company that runs core banking as a **multi-tenant SaaS**: one platform, several customer banks (tenants), each bank's data strictly separated. The data platform:
 
-1. **Ingests** data from four kinds of source: a **PostgreSQL** core-banking database, an **Azure SQL** card platform with **CDC**, monthly **ledger files**, and **payment events** that arrive through an **Azure Function** into **Cosmos DB**.
+1. **Ingests** data from four kinds of source: an on-premises **PostgreSQL** core-banking database (via a self-hosted integration runtime), an **Azure SQL** card platform with **CDC**, monthly **ledger files**, and **payment events** that arrive through an **Azure Function** into **Cosmos DB**.
 2. **Loads incrementally:** only new and changed rows, using watermarks, CDC and the Cosmos DB change feed.
-3. **Cleans and validates** in **Synapse Spark notebooks**, writing **Delta Lake** tables per layer (Bronze → Silver → Gold), with bad rows sent to `rejected` with a reason.
-4. **Models** a tenant-aware star schema and serves it through the **serverless SQL pool**, **Microsoft Fabric** and an **AI (RAG) assistant**.
+3. **Cleans and validates** in **Databricks (PySpark) notebooks**, writing **Delta Lake** tables per layer (Bronze → Silver → Gold), with bad rows sent to `rejected` with a reason.
+4. **Models** a tenant-aware star schema and serves it through **Databricks SQL** and an **AI (RAG) assistant**, with a mapping to **Synapse** and **Microsoft Fabric**.
 5. **Secures** everything with **Managed Identities, RBAC and Key Vault**, and keeps every tenant's data isolated.
 6. **Ships** through **Git and GitHub Actions** CI/CD, with monitoring and performance tuning.
 
 ![Architecture](docs/images/module-01/architecture.png)
+
+> The diagram above shows the original Synapse-based design. In the Free Trial edition, Data Factory replaces Synapse pipelines and Databricks Free Edition replaces Synapse Spark; the diagram is updated when Module 6 is published.
 
 ## Skills this project demonstrates
 
@@ -32,7 +50,7 @@ Built to cover the skill set of a typical **Azure Data Engineer (5–8 years) ro
 
 | Skill | Where in this project |
 |---|---|
-| Azure Synapse Analytics: pipelines, Spark notebooks, SQL pools | Modules 6–11 |
+| Pipelines (Data Factory, same engine as Synapse pipelines), Spark notebooks, SQL | Modules 6–11; Synapse and Fabric mapping in Module 16 |
 | Ingestion, transformation, incremental loading from multiple sources | Modules 7–10 |
 | Incremental loads, **CDC**, performance tuning | Modules 8, 13 |
 | PostgreSQL, Azure SQL, **Cosmos DB** (relational + NoSQL) | Modules 4, 5, 12 |
@@ -40,7 +58,7 @@ Built to cover the skill set of a typical **Azure Data Engineer (5–8 years) ro
 | Azure Functions, event-driven / asynchronous processing | Module 12 |
 | Monitoring and troubleshooting pipelines | Module 13 |
 | Azure security: **Managed Identity, RBAC, Key Vault** | Module 2, used everywhere |
-| Delta Lake / Parquet, Microsoft Fabric exposure | Modules 3, 9–11, 16 |
+| Delta Lake / Parquet, Databricks, Microsoft Fabric exposure | Modules 3, 9–11, 16 |
 | CI/CD, Git, collaborative development | Module 14 |
 | **AI-assisted and agentic engineering**: prompting, verifying AI-generated SQL and code | Every module ("Verify the AI") + Module 15 |
 | Azure OpenAI / Microsoft Foundry, **RAG over a data platform** | Module 15 |
@@ -53,18 +71,18 @@ Built to cover the skill set of a typical **Azure Data Engineer (5–8 years) ro
 | 2 | [Azure foundations and security: resource group, budget, RBAC, Managed Identity, Key Vault](docs/02-azure-foundations-security.md) · [Lab](docs/02-lab-azure-foundations-security.md) | ✅ Available |
 | 3 | [ADLS Gen2 data lake and file formats (CSV, JSON, Parquet, Delta)](docs/03-adls-data-lake-file-formats.md) · [Lab](docs/03-lab-adls-data-lake-file-formats.md) | ✅ Available |
 | 4 | [PostgreSQL: multi-tenant core-banking database (keys, RLS, indexes)](docs/04-postgresql-multitenant-core-banking.md) · [Lab](docs/04-lab-postgresql-multitenant-core-banking.md) | ✅ Available |
-| 5 | Azure SQL with CDC, and Cosmos DB (NoSQL modelling) | ⬜ Next |
-| 6 | Azure Synapse workspace: Spark pool, serverless SQL, linked services, Git | ⬜ |
-| 7 | Synapse pipelines: activities, parameters, metadata-driven ingestion | ⬜ |
+| 5 | Azure SQL Database (free offer) with CDC, and Cosmos DB (free tier, NoSQL modelling) | ⬜ Next |
+| 6 | Azure Data Factory: factory, linked services, Git, self-hosted integration runtime to the on-premises PostgreSQL | ⬜ |
+| 7 | Data Factory pipelines: activities, parameters, metadata-driven ingestion into the lake | ⬜ |
 | 8 | Incremental loading and CDC: watermarks, change tables, idempotency | ⬜ |
-| 9 | Spark notebooks I: PySpark fundamentals and the Bronze layer | ⬜ |
-| 10 | Spark notebooks II: Silver layer, data quality, dedup, SCD2, MERGE | ⬜ |
-| 11 | Gold layer and data modelling: star schema, serverless SQL views | ⬜ |
+| 9 | Databricks notebooks I: PySpark fundamentals and the Bronze layer (Databricks Free Edition) | ⬜ |
+| 10 | Databricks notebooks II: Silver layer, data quality, dedup, SCD2, MERGE | ⬜ |
+| 11 | Gold layer and data modelling: star schema, Databricks SQL views | ⬜ |
 | 12 | Event-driven processing: Azure Functions, Cosmos DB change feed | ⬜ |
 | 13 | Monitoring, troubleshooting and performance tuning | ⬜ |
 | 14 | CI/CD and collaboration: branches, pull requests, GitHub Actions | ⬜ |
-| 15 | AI-assisted and agentic engineering, RAG with Azure OpenAI | ⬜ |
-| 16 | Microsoft Fabric, end-to-end testing, portfolio and interview prep | ⬜ |
+| 15 | AI-assisted and agentic engineering, RAG over the data platform | ⬜ |
+| 16 | Synapse and Microsoft Fabric mapping, end-to-end testing, portfolio and interview prep | ⬜ |
 
 Each module has a **theory page** (what, why, real-world example, implementation, expected output, common errors, assignment, interview questions) and, where there are Azure portal steps, a **step-by-step lab with pictures**.
 
@@ -98,7 +116,7 @@ banking-saas-data-platform/
 │   ├── 04-lab-postgresql-multitenant-core-banking.md  Module 4 step-by-step lab
 │   └── images/                       Diagrams and lab pictures, one folder per module
 ├── sql/
-│   └── postgres/                     Module 4: schemas, lookup tables, core tables, load, RLS, tests
+│   └── postgres/                     Module 4: schemas, lookup tables, core tables, load, RLS, tests, run_all.psql, 07_verify.sql
 ├── scripts/
 │   ├── generate_datasets.py          Reproducible data generator (seeded)
 │   ├── azure/
@@ -107,10 +125,13 @@ banking-saas-data-platform/
 │   │   ├── 02_verify_foundation.sh   Read-only PASS/FAIL checks
 │   │   ├── 03_storage_lake.sh        ADLS Gen2 account, layer containers, roles, uploads
 │   │   ├── 04_verify_storage.sh      Read-only checks, including tenant ACLs
-│   │   ├── 05_postgres.sh            PostgreSQL server, firewall, schema, CSV load
-│   │   ├── 06_verify_postgres.sh     Read-only checks, including row-level security
-│   │   ├── pg_power.sh               status / start / stop the server (saves money)
+│   │   ├── 05_postgres.sh            Optional (Pay-As-You-Go): Azure PostgreSQL server + load
+│   │   ├── 06_verify_postgres.sh     Optional: checks for the Azure PostgreSQL server
+│   │   ├── pg_power.sh               Optional: status / start / stop the Azure server
 │   │   └── lifecycle-policy.json     Cool/delete rules for landing and rejected
+│   ├── local/
+│   │   ├── setup_postgres.ps1        Module 4 on your laptop (Windows): create, load, verify
+│   │   └── setup_postgres.sh         The same for macOS / Linux / Git Bash
 │   └── python/
 │       ├── check_key_vault.py        Reads a secret with DefaultAzureCredential (never prints it)
 │       ├── file_formats_demo.py      CSV vs JSON vs Parquet vs Delta, on your laptop
@@ -119,7 +140,7 @@ banking-saas-data-platform/
     └── lab-pictures/                 Source of the lab pictures (rendered by CI)
 ```
 
-Folders for SQL scripts, Synapse artifacts, notebooks, functions and CI/CD workflows are added as each module is completed.
+Folders for Data Factory pipelines, notebooks, functions and CI/CD workflows are added as each module is completed.
 
 ## Data and security
 
