@@ -71,8 +71,8 @@ Built to cover the skill set of a typical **Azure Data Engineer (5–8 years) ro
 | 2 | [Azure foundations and security: resource group, budget, RBAC, Managed Identity, Key Vault](docs/02-azure-foundations-security.md) · [Lab](docs/02-lab-azure-foundations-security.md) | ✅ Available |
 | 3 | [ADLS Gen2 data lake and file formats (CSV, JSON, Parquet, Delta)](docs/03-adls-data-lake-file-formats.md) · [Lab](docs/03-lab-adls-data-lake-file-formats.md) | ✅ Available |
 | 4 | [PostgreSQL: multi-tenant core-banking database (keys, RLS, indexes)](docs/04-postgresql-multitenant-core-banking.md) · [Lab](docs/04-lab-postgresql-multitenant-core-banking.md) | ✅ Available |
-| 5 | Azure SQL Database (free offer) with CDC, and Cosmos DB (free tier, NoSQL modelling) | ⬜ Next |
-| 6 | Azure Data Factory: factory, linked services, Git, self-hosted integration runtime to the on-premises PostgreSQL | ⬜ |
+| 5 | [Azure SQL Database (free offer) with CDC, and Cosmos DB (free tier, NoSQL modelling)](docs/05-azure-sql-cdc-cosmos-db.md) · [Lab](docs/05-lab-azure-sql-cdc-cosmos-db.md) | ✅ Available |
+| 6 | Azure Data Factory: factory, linked services, Git, self-hosted integration runtime to the on-premises PostgreSQL | ⬜ Next |
 | 7 | Data Factory pipelines: activities, parameters, metadata-driven ingestion into the lake | ⬜ |
 | 8 | Incremental loading and CDC: watermarks, change tables, idempotency | ⬜ |
 | 9 | Databricks notebooks I: PySpark fundamentals and the Bronze layer (Databricks Free Edition) | ⬜ |
@@ -114,8 +114,11 @@ banking-saas-data-platform/
 │   ├── 03-lab-adls-data-lake-file-formats.md  Module 3 step-by-step lab
 │   ├── 04-postgresql-multitenant-core-banking.md      Module 4 theory
 │   ├── 04-lab-postgresql-multitenant-core-banking.md  Module 4 step-by-step lab
+│   ├── 05-azure-sql-cdc-cosmos-db.md          Module 5 theory
+│   ├── 05-lab-azure-sql-cdc-cosmos-db.md      Module 5 step-by-step lab
 │   └── images/                       Diagrams and lab pictures, one folder per module
 ├── sql/
+│   ├── azure_sql/                    Module 5: card schema, load procedure, CDC, activity, read changes, 06_verify.sql
 │   └── postgres/                     Module 4: schemas, lookup tables, core tables, load, RLS, tests, run_all.psql, 07_verify.sql
 ├── scripts/
 │   ├── generate_datasets.py          Reproducible data generator (seeded)
@@ -128,12 +131,18 @@ banking-saas-data-platform/
 │   │   ├── 05_postgres.sh            Optional (Pay-As-You-Go): Azure PostgreSQL server + load
 │   │   ├── 06_verify_postgres.sh     Optional: checks for the Azure PostgreSQL server
 │   │   ├── pg_power.sh               Optional: status / start / stop the Azure server
+│   │   ├── 07_sql_cosmos.sh          Azure SQL free database + Cosmos DB free-tier account, container
+│   │   ├── 08_load_sql_cosmos.sh     Schema, CSV load, CDC on, Cosmos data role, event upsert
+│   │   ├── 09_verify_sql_cosmos.sh   Read-only checks: free settings, partition key, CDC, counts
+│   │   ├── sql_run.sh                Run a .sql file (or interactive sqlcmd) with the password from Key Vault
 │   │   └── lifecycle-policy.json     Cool/delete rules for landing and rejected
 │   ├── local/
 │   │   ├── setup_postgres.ps1        Module 4 on your laptop (Windows): create, load, verify
 │   │   └── setup_postgres.sh         The same for macOS / Linux / Git Bash
 │   └── python/
 │       ├── check_key_vault.py        Reads a secret with DefaultAzureCredential (never prints it)
+│       ├── csv_to_sql_inserts.py     CSV → T-SQL INSERT batches for sqlcmd (Module 5)
+│       ├── load_payment_events.py    Upserts payment events into Cosmos DB, compares RU costs
 │       ├── file_formats_demo.py      CSV vs JSON vs Parquet vs Delta, on your laptop
 │       └── requirements.txt
 └── tools/
