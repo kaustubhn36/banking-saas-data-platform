@@ -168,3 +168,67 @@ Server                State
 psql-fintrust-dev-kn  <span class="y">Stopped</span>   <span class="r">← 2</span>
 ''' + P + '''bash scripts/azure/pg_power.sh start   <span class="d"># next time you need it</span>
 ''', "1 Stop after every study session · 2 Stopped = no compute cost (Azure auto-starts it after 7 days)")
+
+# --- Laptop route (Azure Free Trial edition) ---------------------------------
+W = '<span class="g">PS</span> <span class="c">C:\\projects\\banking-saas-data-platform</span>&gt; '
+L = '<span class="c">corebanking=#</span> '
+
+IMAGES["11-local-setup"] = terminal("Windows PowerShell", W + '''powershell -ExecutionPolicy Bypass -File scripts\\local\\setup_postgres.ps1   <span class="r">← 1</span>
+Server: localhost:5432  User: postgres  Database: corebanking
+Password for postgres (not shown): ************
+<span class="y">=== 0. Connection and database ===</span>
+connected: PostgreSQL 17.2
+created: corebanking
+<span class="y">=== 1-4. Schema, CSV load, summary (sql/postgres/run_all.psql) ===</span>
+COPY 3   COPY 19   COPY 603   COPY 901   COPY 150
+   table_name    | rows_read | rows_inserted | rows_updated | rows_skipped | rows_rejected   <span class="r">← 2</span>
+-----------------+-----------+---------------+--------------+--------------+---------------
+ platform.tenant |         3 |             3 |            0 |            0 |             0
+ core.branch     |        19 |            18 |            0 |            1 |             0
+ core.customer   |       603 |           596 |            1 |            1 |             5
+ core.account    |       901 |           890 |            0 |            1 |            10
+ core.loan       |       150 |           146 |            0 |            0 |             4
+<span class="y">=== 5. Verification (sql/postgres/07_verify.sql) ===</span>
+<span class="d"> ... 17 PASS lines ...</span>
+ passed | failed
+--------+--------
+     17 |      <span class="g">0</span>   <span class="r">← 3</span>
+''', "1 One command · 2 The load summary · 3 Goal: 0 failed", vs=True)
+
+IMAGES["12-local-psql"] = terminal("Windows PowerShell · psql", W + '''psql -U postgres -d corebanking
+Password for user postgres:
+psql (17.2)
+''' + L + '''\\d core.account   <span class="r">← 1</span>
+                       Table "core.account"
+Indexes:
+    "pk_account" PRIMARY KEY, btree (tenant_id, account_id)   <span class="r">← 2</span>
+    "ix_account_customer" btree (tenant_id, customer_id)
+    "ix_account_updated_at" btree (updated_at)
+Check constraints:
+    "ck_account_balance_not_negative" CHECK (current_balance &gt;= 0::numeric)
+Foreign-key constraints:
+    "fk_account_customer" FOREIGN KEY (tenant_id, customer_id) REFERENCES core.customer(tenant_id, customer_id)
+    "account_currency_code_fkey" FOREIGN KEY (currency_code) REFERENCES ref.currency(currency_code)
+Policies:
+    POLICY "tenant_isolation" TO app_tenant_user USING (tenant_id = platform.current_tenant_id())
+Triggers: trg_touch_updated_at BEFORE UPDATE ...
+''', "1 Connected: the prompt is corebanking=# · 2 Composite key, tenant-aware FK, named CHECK, RLS policy, trigger", vs=True)
+
+IMAGES["13-local-verify"] = terminal("Windows PowerShell", W + '''psql -U postgres -d corebanking -f sql/postgres/07_verify.sql
+ status |                     check_name                      |     result
+--------+-----------------------------------------------------+----------------
+ <span class="g">PASS</span>   | schemas platform, ref, core, staging, util          | 5   <span class="r">← 1</span>
+ <span class="g">PASS</span>   | lookup tables in ref                                | 9
+ <span class="g">PASS</span>   | customers loaded                                    | 596
+ <span class="g">PASS</span>   | rows rejected in the latest load                    | 19
+ <span class="g">PASS</span>   | newer version won (T002/C00065 phone)               | +91-9000000001
+ <span class="g">PASS</span>   | row-level security enabled on tenant tables         | 5
+ <span class="g">PASS</span>   | wrong join (customer_id only) returns too many rows | 2657
+ <span class="g">PASS</span>   | right join (tenant_id + customer_id)                | 890
+ <span class="g">PASS</span>   | RLS: app role sees 0 rows when no tenant is set     | 0
+ <span class="g">PASS</span>   | RLS: app role as T002 sees only T002                | T002
+<span class="d"> ... 17 checks in total ...</span>
+ passed | failed
+--------+--------
+     17 |      <span class="g">0</span>   <span class="r">← 2</span>
+''', "1 One PASS line per check · 2 Goal: 0 failed", vs=True)
