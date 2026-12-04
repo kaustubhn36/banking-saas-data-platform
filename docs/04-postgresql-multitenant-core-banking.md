@@ -482,4 +482,4 @@ When finished, reply with your answers to **2–9** and **"Module 4 done"**.
 
 ---
 
-➡️ Next: **Module 5: Azure SQL with CDC, and Cosmos DB** (the card platform's change data capture, and NoSQL modelling for payment events)
+➡️ Next: **[Module 5: Azure SQL with CDC, and Cosmos DB](05-azure-sql-cdc-cosmos-db.md)** (the card platform's change data capture, and NoSQL modelling for payment events)
